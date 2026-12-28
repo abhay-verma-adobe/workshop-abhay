@@ -1,14 +1,4 @@
-/* ==========================================
-   SWEDEN DIRECTORY BLOCK
-   Workshop 4 - EDS Spreadsheet Integration
-   JSON + Placeholders + Pagination
-========================================== */
-
 const PAGE_SIZE = 20;
-
-/* ==========================================
-   LOAD PLACEHOLDERS
-========================================== */
 
 async function loadPlaceholders() {
   const response = await fetch('/placeholders.json');
@@ -35,10 +25,6 @@ async function loadPlaceholders() {
   );
 }
 
-/* ==========================================
-   DECORATE BLOCK
-========================================== */
-
 export default async function decorate(block) {
   const sourceLink = block.querySelector('a[href]');
 
@@ -51,29 +37,16 @@ export default async function decorate(block) {
   let totalPages = 1;
   let requestId = 0;
 
-  /* ==========================================
-     LOAD PLACEHOLDERS FIRST
-  ========================================== */
-
+  
   let placeholders = {};
 
   try {
     placeholders = await loadPlaceholders();
-
-    console.log('Placeholders loaded:', placeholders);
   } catch (error) {
-    console.warn(
-      'Unable to load placeholders. Using default labels.',
-      error,
-    );
+    placeholders = {};
   }
 
-  // Return placeholder text or fallback
   const getText = (key, fallback) => placeholders[key] || fallback;
-
-  /* ==========================================
-     CREATE BLOCK STRUCTURE
-  ========================================== */
 
   block.innerHTML = `
     <div class="sweden-directory-container">
@@ -115,10 +88,6 @@ export default async function decorate(block) {
 
   const status = block.querySelector('.directory-status');
 
-  /* ==========================================
-     APPLY PLACEHOLDER TEXT
-  ========================================== */
-
   headerTitle.textContent = getText(
     'directory-title',
     'Explore Sweden',
@@ -128,10 +97,6 @@ export default async function decorate(block) {
     'directory-description',
     'Discover beautiful destinations, cultural attractions, and unforgettable experiences.',
   );
-
-  /* ==========================================
-     CREATE HTML ELEMENT HELPER
-  ========================================== */
 
   function createElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -147,17 +112,11 @@ export default async function decorate(block) {
     return element;
   }
 
-  /* ==========================================
-     CREATE DESTINATION CARD
-  ========================================== */
-
   function createCard(destination) {
     const card = createElement(
       'article',
       'destination-card',
     );
-
-    /* Destination Image */
 
     if (destination.image) {
       const imageWrapper = createElement(
@@ -173,27 +132,15 @@ export default async function decorate(block) {
 
       image.loading = 'lazy';
 
-      image.addEventListener('error', () => {
-        console.error(
-          'Failed to load destination image:',
-          destination.name,
-          image.src,
-        );
-      });
-
       imageWrapper.append(image);
 
       card.append(imageWrapper);
     }
 
-    /* Destination Content */
-
     const content = createElement(
       'div',
       'destination-content',
     );
-
-    /* Category */
 
     const category = createElement(
       'span',
@@ -201,23 +148,17 @@ export default async function decorate(block) {
       destination.category || 'Destination',
     );
 
-    /* Title */
-
     const title = createElement(
       'h3',
       'destination-title',
       destination.name || 'Untitled destination',
     );
 
-    /* Region */
-
     const region = createElement(
       'p',
       'destination-region',
       destination.region || '',
     );
-
-    /* Description */
 
     const description = createElement(
       'p',
@@ -231,8 +172,6 @@ export default async function decorate(block) {
       region,
       description,
     );
-
-    /* CTA Button */
 
     if (destination.link) {
       const link = createElement(
@@ -253,10 +192,6 @@ export default async function decorate(block) {
 
     return card;
   }
-
-  /* ==========================================
-     CREATE PAGINATION BUTTON
-  ========================================== */
 
   function createPageButton(label, page, disabled = false) {
     const button = document.createElement('button');
@@ -288,10 +223,6 @@ export default async function decorate(block) {
     return button;
   }
 
-  /* ==========================================
-     RENDER PAGINATION
-  ========================================== */
-
   function renderPagination() {
     pagination.replaceChildren();
 
@@ -299,7 +230,6 @@ export default async function decorate(block) {
       return;
     }
 
-    /* Previous Button */
 
     const previous = createPageButton(
       `← ${getText(
@@ -312,8 +242,6 @@ export default async function decorate(block) {
 
     pagination.append(previous);
 
-    /* Numbered Page Buttons */
-
     for (let page = 1; page <= totalPages; page += 1) {
       const pageButton = createPageButton(
         String(page),
@@ -322,8 +250,6 @@ export default async function decorate(block) {
 
       pagination.append(pageButton);
     }
-
-    /* Next Button */
 
     const next = createPageButton(
       `${getText(
@@ -337,14 +263,9 @@ export default async function decorate(block) {
     pagination.append(next);
   }
 
-  /* ==========================================
-     LOAD DESTINATIONS FROM JSON
-  ========================================== */
-
   async function loadPage(page) {
-    const activeRequest = ++requestId;
-
-    /* Loading State */
+    requestId += 1;
+    const activeRequest = requestId;
 
     status.textContent = getText(
       'loading',
@@ -356,8 +277,6 @@ export default async function decorate(block) {
     pagination.replaceChildren();
 
     try {
-      /* Build Spreadsheet URL */
-
       const url = new URL(
         jsonPath,
         window.location.href,
@@ -373,8 +292,6 @@ export default async function decorate(block) {
         String((page - 1) * PAGE_SIZE),
       );
 
-      /* Fetch Spreadsheet JSON */
-
       const response = await fetch(url);
 
       if (!response.ok) {
@@ -385,21 +302,15 @@ export default async function decorate(block) {
 
       const json = await response.json();
 
-      /* Validate Response */
-
       if (!Array.isArray(json.data)) {
         throw new Error(
           'Invalid spreadsheet JSON format',
         );
       }
 
-      /* Ignore Outdated Requests */
-
       if (activeRequest !== requestId) {
         return;
       }
-
-      /* Calculate Pagination */
 
       const total = Number(json.total) || 0;
 
@@ -408,8 +319,6 @@ export default async function decorate(block) {
         Math.ceil(total / PAGE_SIZE),
       );
 
-      /* Handle Invalid Page */
-
       if (page > totalPages) {
         await loadPage(totalPages);
         return;
@@ -417,7 +326,6 @@ export default async function decorate(block) {
 
       currentPage = page;
 
-      /* Handle Empty Results */
 
       if (json.data.length === 0) {
         status.textContent = getText(
@@ -427,8 +335,6 @@ export default async function decorate(block) {
 
         return;
       }
-
-      /* Render Destination Cards */
 
       const fragment = document.createDocumentFragment();
 
@@ -440,8 +346,6 @@ export default async function decorate(block) {
 
       grid.append(fragment);
 
-      /* Results Count */
-
       const start = (currentPage - 1) * PAGE_SIZE + 1;
 
       const end = Math.min(
@@ -450,24 +354,14 @@ export default async function decorate(block) {
       );
 
       status.textContent = `Showing ${start}–${end} of ${total} destinations`;
-
-      /* Render Pagination */
-
+    
       renderPagination();
-    } catch (error) {
+    } catch {
       if (activeRequest !== requestId) {
         return;
       }
 
-      console.error(
-        'Sweden Directory Error:',
-        error,
-      );
-
-      status.textContent =
-        'Unable to load destinations. Please try again.';
-
-      /* Retry Button */
+      status.textContent = 'Unable to load destinations. Please try again.';
 
       const retry = createElement(
         'button',
@@ -484,10 +378,5 @@ export default async function decorate(block) {
       pagination.append(retry);
     }
   }
-
-  /* ==========================================
-     INITIAL LOAD
-  ========================================== */
-
   await loadPage(1);
 }
