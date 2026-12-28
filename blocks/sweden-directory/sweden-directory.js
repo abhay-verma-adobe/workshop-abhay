@@ -37,7 +37,6 @@ export default async function decorate(block) {
   let totalPages = 1;
   let requestId = 0;
 
-  
   let placeholders = {};
 
   try {
@@ -97,7 +96,122 @@ export default async function decorate(block) {
     'directory-description',
     'Discover beautiful destinations, cultural attractions, and unforgettable experiences.',
   );
+async function loadPage(page) {
+    requestId += 1;
+    const activeRequest = requestId;
 
+    status.textContent = getText(
+      'loading',
+      'Loading destinations...',
+    );
+
+    grid.replaceChildren();
+
+    pagination.replaceChildren();
+
+    try {
+      const url = new URL(
+        jsonPath,
+        window.location.href,
+      );
+
+      url.searchParams.set(
+        'limit',
+        String(PAGE_SIZE),
+      );
+
+      url.searchParams.set(
+        'offset',
+        String((page - 1) * PAGE_SIZE),
+      );
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch destinations: ${response.status}`,
+        );
+      }
+
+      const json = await response.json();
+
+      if (!Array.isArray(json.data)) {
+        throw new Error(
+          'Invalid spreadsheet JSON format',
+        );
+      }
+
+      if (activeRequest !== requestId) {
+        return;
+      }
+
+      const total = Number(json.total) || 0;
+
+      totalPages = Math.max(
+        1,
+        Math.ceil(total / PAGE_SIZE),
+      );
+
+      if (page > totalPages) {
+        await loadPage(totalPages);
+        return;
+      }
+
+      currentPage = page;
+
+
+      if (json.data.length === 0) {
+        status.textContent = getText(
+          'no-results',
+          'No destinations found.',
+        );
+
+        return;
+      }
+
+      const fragment = document.createDocumentFragment();
+
+      json.data.forEach((destination) => {
+        fragment.append(
+          createCard(destination),
+        );
+      });
+
+      grid.append(fragment);
+
+      const start = (currentPage - 1) * PAGE_SIZE + 1;
+
+      const end = Math.min(
+        currentPage * PAGE_SIZE,
+        total,
+      );
+
+      status.textContent = `Showing ${start}–${end} of ${total} destinations`;
+    
+      renderPagination();
+    } catch {
+      if (activeRequest !== requestId) {
+        return;
+      }
+
+      status.textContent = 'Unable to load destinations. Please try again.';
+
+      const retry = createElement(
+        'button',
+        'directory-retry',
+        'Retry',
+      );
+
+      retry.type = 'button';
+
+      retry.addEventListener('click', () => {
+        loadPage(page);
+      });
+
+      pagination.append(retry);
+    }
+  }
+  
   function createElement(tag, className, text) {
     const element = document.createElement(tag);
 
@@ -263,120 +377,5 @@ export default async function decorate(block) {
     pagination.append(next);
   }
 
-  async function loadPage(page) {
-    requestId += 1;
-    const activeRequest = requestId;
-
-    status.textContent = getText(
-      'loading',
-      'Loading destinations...',
-    );
-
-    grid.replaceChildren();
-
-    pagination.replaceChildren();
-
-    try {
-      const url = new URL(
-        jsonPath,
-        window.location.href,
-      );
-
-      url.searchParams.set(
-        'limit',
-        String(PAGE_SIZE),
-      );
-
-      url.searchParams.set(
-        'offset',
-        String((page - 1) * PAGE_SIZE),
-      );
-
-      const response = await fetch(url);
-
-      if (!response.ok) {
-        throw new Error(
-          `Failed to fetch destinations: ${response.status}`,
-        );
-      }
-
-      const json = await response.json();
-
-      if (!Array.isArray(json.data)) {
-        throw new Error(
-          'Invalid spreadsheet JSON format',
-        );
-      }
-
-      if (activeRequest !== requestId) {
-        return;
-      }
-
-      const total = Number(json.total) || 0;
-
-      totalPages = Math.max(
-        1,
-        Math.ceil(total / PAGE_SIZE),
-      );
-
-      if (page > totalPages) {
-        await loadPage(totalPages);
-        return;
-      }
-
-      currentPage = page;
-
-
-      if (json.data.length === 0) {
-        status.textContent = getText(
-          'no-results',
-          'No destinations found.',
-        );
-
-        return;
-      }
-
-      const fragment = document.createDocumentFragment();
-
-      json.data.forEach((destination) => {
-        fragment.append(
-          createCard(destination),
-        );
-      });
-
-      grid.append(fragment);
-
-      const start = (currentPage - 1) * PAGE_SIZE + 1;
-
-      const end = Math.min(
-        currentPage * PAGE_SIZE,
-        total,
-      );
-
-      status.textContent = `Showing ${start}–${end} of ${total} destinations`;
-    
-      renderPagination();
-    } catch {
-      if (activeRequest !== requestId) {
-        return;
-      }
-
-      status.textContent = 'Unable to load destinations. Please try again.';
-
-      const retry = createElement(
-        'button',
-        'directory-retry',
-        'Retry',
-      );
-
-      retry.type = 'button';
-
-      retry.addEventListener('click', () => {
-        loadPage(page);
-      });
-
-      pagination.append(retry);
-    }
-  }
   await loadPage(1);
 }
