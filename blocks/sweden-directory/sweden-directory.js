@@ -171,6 +171,7 @@ export default async function decorate(block) {
 
     button.addEventListener('click', () => {
       if (!button.disabled && page !== currentPage) {
+        // eslint-disable-next-line no-use-before-define
         loadPage(page);
       }
     });
