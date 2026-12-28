@@ -1,0 +1,24 @@
+indices:
+  pages:
+    include:
+      - /**
+    exclude:
+      - /drafts/**
+      - /private/**
+      - /fragments/**
+      - /**/*.json
+      - /**/*.plain.html
+    target: /query-index.json
+    properties:
+      path:
+        select: none
+        value: path
+      title:
+        selectFirst: head > meta[property="og:title"]
+        value: attribute(el, "content")
+      description:
+        selectFirst: head > meta[name="description"]
+        value: attribute(el, "content")
+      image:
+        selectFirst: head > meta[property="og:image"]
+        value: attribute(el, "content")
